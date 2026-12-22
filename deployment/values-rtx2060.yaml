@@ -1,0 +1,20 @@
+# Overrides for a single RTX 2060 (Turing, 6 GB or 12 GB VRAM).
+# Usage: helm install qwen . -f values-rtx2060.yaml
+model:
+  dtype: half              # Turing has no bf16 support
+  maxModelLen: 4096        # keep the KV cache small
+  gpuMemoryUtilization: 0.85   # leave headroom if Windows/WSL2 shares the GPU
+  enforceEager: true       # skip CUDA graph capture to save VRAM
+
+shm:
+  sizeLimit: 2Gi
+
+resources:
+  requests:
+    cpu: "2"
+    memory: 6Gi
+    nvidia.com/gpu: "1"
+  limits:
+    cpu: "6"
+    memory: 12Gi
+    nvidia.com/gpu: "1"

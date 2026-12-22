@@ -1,0 +1,14 @@
+vLLM is starting {{ .Values.model.name }}. The first start downloads the weights
+and can take several minutes. Watch progress with:
+
+  kubectl logs -f deploy/{{ include "vllm.fullname" . }}
+
+Once the pod is Ready, test it:
+
+  kubectl port-forward svc/{{ include "vllm.fullname" . }} 8000:{{ .Values.service.port }}
+
+  curl http://localhost:8000/v1/chat/completions \
+    -H "Content-Type: application/json" \
+    -d '{"model": "{{ default .Values.model.name .Values.model.servedName }}",
+         "messages": [{"role": "user", "content": "San Francisco is a"}],
+         "max_tokens": 64}'

@@ -1,0 +1,84 @@
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: vllm/vllm-openai
+  # The vLLM docs use "latest". Qwen3.5 needs vLLM >= 0.17.0.
+  # For anything beyond experiments, pin an exact release tag.
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# k3s with the NVIDIA container toolkit registers a "nvidia" RuntimeClass.
+# Set to "" if your cluster's default runtime already exposes GPUs.
+runtimeClassName: nvidia
+
+model:
+  name: Qwen/Qwen3.5-2B
+  servedName: ""            # defaults to model.name
+  dtype: auto               # use "half" on Turing GPUs (RTX 20xx), which lack bf16
+  maxModelLen: 8192
+  gpuMemoryUtilization: 0.90
+  trustRemoteCode: true
+  enforceEager: false       # true saves VRAM (skips CUDA graph capture) but is slower
+  reasoningParser: qwen3    # "" to disable
+  # Extra `vllm serve` flags. These are joined into a shell command, so
+  # quote anything containing spaces or JSON yourself, e.g.
+  #   - "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":1}'"
+  extraArgs: []
+
+# Hugging Face token. Qwen3.5-4B is not gated, so this is optional.
+# Either set hfToken (chart creates a Secret) or point at an existing Secret
+# that has a key named "token".
+hfToken: ""
+existingSecret: ""
+
+extraEnv: []
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  size: 30Gi
+  storageClassName: ""      # empty = cluster default (k3s: local-path)
+  accessMode: ReadWriteOnce
+
+# vLLM needs shared memory; the docs mount a memory-backed emptyDir at /dev/shm.
+shm:
+  sizeLimit: 2Gi
+
+resources:
+  requests:
+    cpu: "2"
+    memory: 8Gi
+    nvidia.com/gpu: "1"
+  limits:
+    cpu: "8"
+    memory: 16Gi
+    nvidia.com/gpu: "1"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+probes:
+  # First start downloads weights and loads the model, which can take many
+  # minutes. The startup probe holds off liveness/readiness until it passes.
+  startup:
+    failureThreshold: 180
+    periodSeconds: 10
+  liveness:
+    path: /health
+    periodSeconds: 10
+  readiness:
+    # For a stricter check that the engine can actually generate, use
+    # /health_generate?timeout_s=20 and keep timeoutSeconds above timeout_s.
+    path: /health
+    periodSeconds: 5
+    timeoutSeconds: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}

@@ -1,0 +1,6 @@
+apiVersion: v2
+appVersion: latest
+description: Serve Qwen3.5-4B with vLLM on Kubernetes using NVIDIA GPUs
+name: vllm-qwen
+type: application
+version: 0.1.0
